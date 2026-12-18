@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数据展示与提交站</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      gap: 12px;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-actions { display: flex; gap: 8px; }
+    main { padding: 24px 0 48px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    h2 { margin: 0 0 14px; font-size: 16px; }
+    .field { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-ghost { background: #f1f5f9; color: #334155; }
+    .btn-ghost:hover { background: #e2e8f0; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-success { background: #dcfce7; color: #166534; }
+    .btn-warn { background: #fef3c7; color: #92400e; }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .toolbar input { flex: 1; min-width: 160px; }
+    .toolbar select { width: auto; min-width: 110px; }
+    .list { display: flex; flex-direction: column; gap: 12px; }
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fafcff;
+    }
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .item-title { font-weight: 700; font-size: 15px; }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #3730a3;
+      white-space: nowrap;
+    }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #dcfce7; color: #166534; }
+    .badge-hidden { background: #e2e8f0; color: #475569; }
+    .item-meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .item-content { font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+    .item-file { margin-top: 10px; }
+    .item-file img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .file-link {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .file-link:hover { text-decoration: underline; }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+    .empty { text-align: center; color: var(--muted); padding: 36px 12px; font-size: 14px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 760px;
+      max-height: 85vh;
+      overflow: auto;
+      padding: 20px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .admin-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">📊 数据展示与提交站</div>
+      <div class="nav-actions">
+        <button class="btn-ghost btn-sm" onclick="loadPublicItems()">刷新数据</button>
+        <button class="btn-ghost btn-sm" onclick="openAdmin()">管理审核</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <!-- 左侧：访客提交表单 -->
+      <section class="card">
+        <h2>提交新数据</h2>
+        <div id="submitMsg" class="msg"></div>
+        <form id="submitForm">
+          <div class="field">
+            <label for="title">标题 / 名称 *</label>
+            <input id="title" name="title" type="text" required maxlength="120" placeholder="例如：XX项目进度反馈" />
+          </div>
+          <div class="field">
+            <label for="category">分类</label>
+            <select id="category" name="category">
+              <option value="数据汇报">数据汇报</option>
+              <option value="问题反馈">问题反馈</option>
+              <option value="资料上传">资料上传</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="author">提交人</label>
+            <input id="author" name="author" type="text" maxlength="60" placeholder="选填" />
+          </div>
+          <div class="field">
+            <label for="contact">联系方式（仅管理员可见）</label>
+            <input id="contact" name="contact" type="text" maxlength="100" placeholder="手机号/微信/邮箱（选填）" />
+          </div>
+          <div class="field">
+            <label for="content">详细内容</label>
+            <textarea id="content" name="content" maxlength="3000" placeholder="填写具体数据说明..."></textarea>
+          </div>
+          <div class="field">
+            <label for="file">附件 / 图片（选填）</label>
+            <input id="file" name="file" type="file" />
+            <div id="uploadHint" class="hint">单文件上限 10 MB，支持常见图片与文档格式</div>
+          </div>
+          <button id="submitBtn" class="btn-primary" type="submit">提交数据</button>
+        </form>
+      </section>
+
+      <!-- 右侧：公开展示区 -->
+      <section class="card">
+        <h2>公开数据列表</h2>
+        <div class="toolbar">
+          <input id="searchInput" type="text" placeholder="搜索标题、提交人或内容..." oninput="debouncedSearch()" />
+          <select id="filterCategory" onchange="loadPublicItems()">
+            <option value="">全部分类</option>
+            <option value="数据汇报">数据汇报</option>
+            <option value="问题反馈">问题反馈</option>
+            <option value="资料上传">资料上传</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div id="publicList" class="list">
+          <div class="empty">加载中...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 管理审核弹窗 -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 style="margin:0;">管理员审核后台</h2>
+        <button class="btn-ghost btn-sm" onclick="closeAdmin()">关闭</button>
+      </div>
+      <div class="toolbar">
+        <input id="adminTokenInput" type="password" placeholder="输入服务器 .env 中的 ADMIN_TOKEN" />
+        <select id="adminStatusFilter" onchange="loadAdminItems()">
+          <option value="all">全部状态</option>
+          <option value="pending">待审核</option>
+          <option value="approved">已展示</option>
+          <option value="hidden">已隐藏</option>
+        </select>
+        <button class="btn-ghost" onclick="loadAdminItems()">登录 / 刷新</button>
+      </div>
+      <div id="adminMsg" class="msg"></div>
+      <div id="adminList" class="list">
+        <div class="empty">请输入管理密码并点击“登录 / 刷新”</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+    let searchTimer = null;
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function isImageUrl(url) {
+      const lower = (url || "").toLowerCase();
+      return IMAGE_EXTS.some((ext) => lower.endsWith(ext));
+    }
+
+    function renderFile(url, origName) {
+      if (!url) return "";
+      const label = esc(origName || "查看附件");
+      if (isImageUrl(url)) {
+        return `<div class="item-file">
+          <a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${label}" loading="lazy" /></a>
+          <a class="file-link" href="${esc(url)}" target="_blank" rel="noopener">📎 ${label}</a>
+        </div>`;
+      }
+      return `<div class="item-file"><a class="file-link" href="${esc(url)}" target="_blank" rel="noopener">📎 下载附件：${label}</a></div>`;
+    }
+
+    async function loadConfig() {
+      try {
+        const res = await fetch("/api/config");
+        const cfg = await res.json();
+        document.getElementById("uploadHint").textContent =
+          `单文件上限 ${cfg.max_upload_mb} MB` + (cfg.require_review ? " · 提交后需管理员审核展示" : " · 提交后立即展示");
+      } catch (_) {}
+    }
+
+    async function loadPublicItems() {
+      const q = document.getElementById("searchInput").value.trim();
+      const cat = document.getElementById("filterCategory").value;
+      const listEl = document.getElementById("publicList");
+      try {
+        const params = new URLSearchParams();
+        if (q) params.set("q", q);
+        if (cat) params.set("category", cat);
+        const res = await fetch(`/api/items?${params.toString()}`);
+        const data = await res.json();
+        if (!data.items || data.items.length === 0) {
+          listEl.innerHTML = `<div class="empty">暂无已公开的数据</div>`;
+          return;
+        }
+        listEl.innerHTML = data.items.map((item) => `
+          <article class="item">
+            <div class="item-head">
+              <div class="item-title">${esc(item.title)}</div>
+              <span class="badge">${esc(item.category)}</span>
+            </div>
+            <div class="item-meta">提交人：${esc(item.author || "匿名")} · ${esc(item.created_at)}</div>
+            ${item.content ? `<div class="item-content">${esc(item.content)}</div>` : ""}
+            ${renderFile(item.file_url, item.file_orig_name)}
+          </article>
+        `).join("");
+      } catch (e) {
+        listEl.innerHTML = `<div class="empty">加载失败，请稍后重试</div>`;
+      }
+    }
+
+    function debouncedSearch() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadPublicItems, 250);
+    }
+
+    document.getElementById("submitForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const msgEl = document.getElementById("submitMsg");
+      msgEl.className = "msg";
+      btn.disabled = true;
+      btn.textContent = "提交中...";
+
+      try {
+        const formData = new FormData(e.target);
+        const res = await fetch("/api/items", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "提交失败");
+
+        msgEl.textContent = data.message || "提交成功";
+        msgEl.className = "msg ok";
+        e.target.reset();
+        loadPublicItems();
+      } catch (err) {
+        msgEl.textContent = err.message || "提交失败";
+        msgEl.className = "msg err";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "提交数据";
+      }
+    });
+
+    function openAdmin() {
+      const saved = sessionStorage.getItem("admin_token") || "";
+      if (saved) document.getElementById("adminTokenInput").value = saved;
+      document.getElementById("adminModal").classList.add("open");
+      if (saved) loadAdminItems();
+    }
+
+    function closeAdmin() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+
+    async function loadAdminItems() {
+      const token = document.getElementById("adminTokenInput").value.trim();
+      const status = document.getElementById("adminStatusFilter").value;
+      const msgEl = document.getElementById("adminMsg");
+      const listEl = document.getElementById("adminList");
+      msgEl.className = "msg";
+      if (!token) {
+        msgEl.textContent = "请先输入管理密码";
+        msgEl.className = "msg err";
+        return;
+      }
+      sessionStorage.setItem("admin_token", token);
+
+      try {
+        const res = await fetch(`/api/admin/items?status=${encodeURIComponent(status)}`, {
+          headers: { "X-Admin-Token": token },
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "加载失败");
+
+        if (!data.items.length) {
+          listEl.innerHTML = `<div class="empty">当前筛选下没有记录</div>`;
+          return;
+        }
+        const statusLabel = { pending: "待审核", approved: "已展示", hidden: "已隐藏" };
+        listEl.innerHTML = data.items.map((item) => `
+          <article class="item">
+            <div class="item-head">
+              <div class="item-title">#${item.id} ${esc(item.title)}</div>
+              <span class="badge badge-${esc(item.status)}">${statusLabel[item.status] || item.status}</span>
+            </div>
+            <div class="item-meta">
+              分类：${esc(item.category)} · 提交人：${esc(item.author || "匿名")} · 联系方式：${esc(item.contact || "无")} · ${esc(item.created_at)}
+            </div>
+            ${item.content ? `<div class="item-content">${esc(item.content)}</div>` : ""}
+            ${renderFile(item.file_url, item.file_orig_name)}
+            <div class="admin-actions">
+              <button class="btn-sm btn-success" onclick="setItemStatus(${item.id}, 'approved')">通过并展示</button>
+              <button class="btn-sm btn-warn" onclick="setItemStatus(${item.id}, 'hidden')">隐藏</button>
+              <button class="btn-sm btn-danger" onclick="removeItem(${item.id})">删除</button>
+            </div>
+          </article>
+        `).join("");
+      } catch (err) {
+        msgEl.textContent = err.message;
+        msgEl.className = "msg err";
+      }
+    }
+
+    async function setItemStatus(id, status) {
+      const token = document.getElementById("adminTokenInput").value.trim();
+      await fetch(`/api/admin/items/${id}?status=${status}`, {
+        method: "PATCH",
+        headers: { "X-Admin-Token": token },
+      });
+      loadAdminItems();
+      loadPublicItems();
+    }
+
+    async function removeItem(id) {
+      if (!confirm(`确定删除记录 #${id} 及其附件吗？`)) return;
+      const token = document.getElementById("adminTokenInput").value.trim();
+      await fetch(`/api/admin/items/${id}`, {
+        method: "DELETE",
+        headers: { "X-Admin-Token": token },
+      });
+      loadAdminItems();
+      loadPublicItems();
+    }
+
+    loadConfig();
+    loadPublicItems();
+  </script>
+</body>
+</html>

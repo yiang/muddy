@@ -1,0 +1,50 @@
+name: Build, Push to TCR and Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Tencent Cloud TCR (or Aliyun ACR)
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.TCR_REGISTRY }}
+          username: ${{ secrets.TCR_USERNAME }}
+          password: ${{ secrets.TCR_PASSWORD }}
+
+      - name: Build and push app & caddy images
+        env:
+          REG: ${{ secrets.TCR_REGISTRY }}
+          NS: ${{ secrets.TCR_NAMESPACE }}
+        run: |
+          docker build -t "$REG/$NS/data-showcase:latest" .
+          docker push "$REG/$NS/data-showcase:latest"
+
+          docker pull caddy:2-alpine
+          docker tag caddy:2-alpine "$REG/$NS/caddy:2-alpine"
+          docker push "$REG/$NS/caddy:2-alpine"
+
+      - name: Deploy to Tencent Cloud Lighthouse
+        env:
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOST: ${{ secrets.SERVER_IP }}
+          USER: ${{ secrets.SERVER_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$KEY" > ~/.ssh/key && chmod 600 ~/.ssh/key
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          scp -i ~/.ssh/key docker-compose.yml Caddyfile "$USER@$HOST:/opt/myapp/"
+          ssh -i ~/.ssh/key "$USER@$HOST" '
+            cd /opt/myapp
+            if docker compose version >/dev/null 2>&1; then
+              DC="docker compose"
+            else
+              DC="docker-compose"
+            fi
+            $DC pull && $DC up -d && docker image prune -f
+          '

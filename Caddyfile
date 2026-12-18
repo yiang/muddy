@@ -1,0 +1,19 @@
+# 备案未通过前：先用下面这段 :80 监听，直接通过 http://你的公网IP 测试
+:80 {
+    encode gzip
+    request_body {
+        max_size 15MB
+    }
+    reverse_proxy app:8000
+}
+
+# 等 ICP 备案通过、域名 A 记录已解析到服务器 IP 后：
+# 删掉上面的 :80 { ... }，取消下面这段注释并替换成你的域名即可自动开启 HTTPS：
+#
+# 你的域名.com {
+#     encode gzip
+#     request_body {
+#         max_size 15MB
+#     }
+#     reverse_proxy app:8000
+# }
