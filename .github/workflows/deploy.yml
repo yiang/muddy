@@ -1,4 +1,4 @@
-name: Build, Push to TCR and Deploy
+name: Deploy to Tencent Cloud Lighthouse
 
 on:
   push:
@@ -7,44 +7,38 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: Log in to Tencent Cloud TCR (or Aliyun ACR)
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ secrets.TCR_REGISTRY }}
-          username: ${{ secrets.TCR_USERNAME }}
-          password: ${{ secrets.TCR_PASSWORD }}
-
-      - name: Build and push app & caddy images
-        env:
-          REG: ${{ secrets.TCR_REGISTRY }}
-          NS: ${{ secrets.TCR_NAMESPACE }}
-        run: |
-          docker build -t "$REG/$NS/data-showcase:latest" .
-          docker push "$REG/$NS/data-showcase:latest"
-
-          docker pull caddy:2-alpine
-          docker tag caddy:2-alpine "$REG/$NS/caddy:2-alpine"
-          docker push "$REG/$NS/caddy:2-alpine"
-
-      - name: Deploy to Tencent Cloud Lighthouse
+      - name: Sync source and rebuild on server
+        timeout-minutes: 8
         env:
           KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           HOST: ${{ secrets.SERVER_IP }}
           USER: ${{ secrets.SERVER_USER }}
         run: |
+          set -e
+          echo ">>> [1/3] Preparing SSH key..."
           mkdir -p ~/.ssh
-          echo "$KEY" > ~/.ssh/key && chmod 600 ~/.ssh/key
-          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
-          scp -i ~/.ssh/key docker-compose.yml Caddyfile "$USER@$HOST:/opt/myapp/"
-          ssh -i ~/.ssh/key "$USER@$HOST" '
+          printf '%s\n' "$KEY" > ~/.ssh/key
+          chmod 600 ~/.ssh/key
+          ssh-keyscan -T 10 -H "$HOST" >> ~/.ssh/known_hosts
+
+          echo ">>> [2/3] Uploading source files (app, Dockerfile, compose, Caddyfile)..."
+          tar -czf - app Dockerfile docker-compose.yml Caddyfile | \
+            ssh -o BatchMode=yes -o ConnectTimeout=15 -i ~/.ssh/key "$USER@$HOST" \
+            "mkdir -p /opt/myapp/data/uploads && tar -xzf - -C /opt/myapp"
+
+          echo ">>> [3/3] Building and restarting containers on server..."
+          ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -i ~/.ssh/key "$USER@$HOST" '
+            set -e
             cd /opt/myapp
             if docker compose version >/dev/null 2>&1; then
               DC="docker compose"
             else
               DC="docker-compose"
             fi
-            $DC pull && $DC up -d && docker image prune -f
+            $DC up -d --build
+            docker image prune -f
           '
